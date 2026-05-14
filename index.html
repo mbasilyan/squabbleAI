@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Squabble — AI Together</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg-soft: #161a21;
+    --bg-card: #1c222b;
+    --border: #2a313c;
+    --text: #e6e9ee;
+    --text-dim: #8b95a4;
+    --text-faint: #5a6472;
+    --accent: #6ea8ff;
+    --user: #8b95a4;
+    --error: #e06c75;
+    --claude: #cc785c;
+    --gpt: #10a37f;
+    --gemini: #4285f4;
+    --grok: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    height: 100%;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body { display: flex; flex-direction: column; }
+
+  /* SETUP SCREEN */
+  #setup {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+    width: 100%;
+  }
+  #setup h1 {
+    font-size: 28px;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+  }
+  #setup h1 .tagline {
+    font-weight: 400;
+    font-size: 17px;
+    color: var(--text-dim);
+    letter-spacing: 0;
+    margin-left: 8px;
+  }
+  #setup .lede {
+    color: var(--text-dim);
+    margin: 0 0 28px;
+    font-size: 15px;
+  }
+  .provider-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .provider-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .provider-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .provider-name {
+    font-weight: 600;
+    font-size: 16px;
+    flex: 1;
+  }
+  .provider-handle {
+    color: var(--text-faint);
+    font-size: 13px;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .provider-body {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .provider-card.enabled .provider-body { display: flex; }
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .input-row label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: inherit;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  textarea.prompt {
+    min-height: 110px;
+    resize: vertical;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  input[type="text"], input[type="password"], textarea {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    width: 100%;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .toggle {
+    appearance: none;
+    width: 36px; height: 20px;
+    background: var(--border);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.15s;
+  }
+  .toggle:checked { background: var(--accent); }
+  .toggle:checked::after { transform: translateX(16px); }
+  .primary-btn {
+    background: var(--accent);
+    color: #0a1220;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    width: 100%;
+    font-family: inherit;
+  }
+  .primary-btn:hover { filter: brightness(1.05); }
+  .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ghost-btn {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ghost-btn:hover { color: var(--text); border-color: var(--text-faint); }
+  .footnote {
+    color: var(--text-faint);
+    font-size: 12px;
+    margin-top: 18px;
+    text-align: center;
+  }
+
+  /* CHAT SCREEN */
+  #chat-screen { display: none; flex-direction: column; height: 100vh; }
+  body.in-chat #setup { display: none; }
+  body.in-chat #chat-screen { display: flex; }
+
+  #chat-header {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  #chat-header .title { font-weight: 600; font-size: 15px; }
+  #chat-header .panelists {
+    display: flex; gap: 8px; flex: 1;
+  }
+  .panelist-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .panelist-chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 0;
+  }
+  .msg-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px 18px;
+  }
+  .msg {
+    display: flex;
+    gap: 12px;
+  }
+  .avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .msg-name { font-weight: 600; font-size: 14px; }
+  .msg-meta { color: var(--text-faint); font-size: 12px; }
+  .msg-content {
+    word-wrap: break-word;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .msg-content .mention {
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    color: var(--accent);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .msg-content .mention-user {
+    color: var(--text-dim);
+  }
+  /* Markdown styles */
+  .msg-content p { margin: 0 0 8px; }
+  .msg-content > *:first-child { margin-top: 0; }
+  .msg-content > *:last-child { margin-bottom: 0; }
+  .msg-content strong { font-weight: 600; color: #fff; }
+  .msg-content em { font-style: italic; }
+  .msg-content code {
+    font-family: "SF Mono", Menlo, monospace;
+    background: var(--bg-soft);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+  .msg-content pre {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .msg-content pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
+  .msg-content ul, .msg-content ol {
+    margin: 6px 0;
+    padding-left: 22px;
+  }
+  .msg-content li { margin: 3px 0; }
+  .msg-content li > p { margin: 0; }
+  .msg-content h1, .msg-content h2, .msg-content h3, .msg-content h4 {
+    margin: 12px 0 6px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .msg-content h1 { font-size: 1.25em; }
+  .msg-content h2 { font-size: 1.15em; }
+  .msg-content h3, .msg-content h4 { font-size: 1.05em; }
+  .msg-content blockquote {
+    border-left: 3px solid var(--border);
+    padding: 2px 0 2px 12px;
+    margin: 8px 0;
+    color: var(--text-dim);
+  }
+  .msg-content a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(110, 168, 255, 0.45);
+  }
+  .msg-content a:hover { text-decoration-color: var(--accent); }
+  .msg-content hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 12px 0;
+  }
+  .msg.system .msg-content {
+    color: var(--error);
+    font-style: italic;
+    font-size: 13px;
+  }
+  .panel-note {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 12px;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    padding: 8px 0 4px;
+  }
+  .panel-note::before, .panel-note::after {
+    content: " — ";
+    color: var(--text-faint);
+    opacity: 0.5;
+  }
+  .msg.typing .msg-content {
+    color: var(--text-faint);
+    font-style: italic;
+  }
+  .dots { display: inline-block; }
+  .dots::after {
+    content: "";
+    animation: dots 1.4s infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: "."; }
+    40% { content: ".."; }
+    60%, 100% { content: "..."; }
+  }
+
+  #composer-wrap {
+    border-top: 1px solid var(--border);
+    padding: 14px 0 18px;
+    flex-shrink: 0;
+  }
+  #composer {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .mention-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .mention-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mention-btn:hover { color: var(--text); border-color: var(--text-faint); }
+  #composer-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #composer textarea {
+    resize: none;
+    min-height: 44px;
+    max-height: 200px;
+    flex: 1;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+  #send-btn {
+    background: var(--accent);
+    color: #0a1220;
+    border: none;
+    padding: 0 18px;
+    height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+  }
+  #send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #send-btn.stop {
+    background: var(--error);
+    color: #fff;
+  }
+  .input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .input-wrap textarea { width: 100%; }
+  #mention-pop {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-width: 180px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    overflow: hidden;
+    z-index: 20;
+    padding: 4px 0;
+  }
+  #mention-pop.hidden { display: none; }
+  .mention-item {
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .mention-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .mention-item.active, .mention-item:hover { background: var(--bg-soft); }
+  .mention-item .hint {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 11px;
+  }
+
+  .top-right-actions {
+    display: flex; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <h1>Squabble <span class="tagline">— AI Together</span></h1>
+  <p class="lede">A panel of AI advisors in one chat room. Add the keys you have — only those will join. Keys live in this browser's localStorage.</p>
+
+  <div class="provider-card" style="flex-direction:row;align-items:center;gap:12px;">
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:14px;">Your name</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">What the panelists call you. Leave blank for "You".</div>
+    </div>
+    <input type="text" id="user-name" placeholder="You" style="width:160px;" autocomplete="off" />
+  </div>
+
+  <div class="provider-card" style="flex-direction:row;align-items:center;gap:12px;">
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:14px;">Run panelists in parallel</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">Faster, but they won't see each other this turn. Sequential mode preserves cross-talk.</div>
+    </div>
+    <input type="checkbox" class="toggle" id="parallel-toggle" />
+  </div>
+
+  <div class="provider-card" style="flex-direction:row;align-items:center;gap:12px;">
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:14px;">Debate until convergence</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">After the initial round, run follow-up rounds. Panelists pass by default — they speak up only to defend, correct, or add something new. Sequential mode only.</div>
+    </div>
+    <input type="checkbox" class="toggle" id="debate-toggle" />
+  </div>
+
+  <div id="providers"></div>
+
+  <button id="start-btn" class="primary-btn" disabled>Start panel</button>
+  <p class="footnote"><kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> newline · <kbd>@</kbd> address · <kbd>⌘</kbd>+<kbd>K</kbd> or <kbd>Ctrl</kbd>+<kbd>L</kbd> clear</p>
+</div>
+
+<!-- CHAT -->
+<div id="chat-screen">
+  <div id="chat-header">
+    <div class="title">Squabble</div>
+    <div class="panelists" id="header-panelists"></div>
+    <div class="top-right-actions">
+      <button class="ghost-btn" id="clear-btn">Clear</button>
+      <button class="ghost-btn" id="settings-btn">Settings</button>
+    </div>
+  </div>
+  <div id="messages"></div>
+  <div id="composer-wrap">
+    <div id="composer">
+      <div class="mention-bar" id="mention-bar"></div>
+      <div id="composer-row">
+        <div class="input-wrap">
+          <div id="mention-pop" class="hidden"></div>
+          <textarea id="input" placeholder="Ask the panel anything. Type @ to address a single advisor." rows="1"></textarea>
+        </div>
+        <button id="send-btn">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ----- Providers ----- */
+const PROVIDERS = {
+  claude: {
+    id: "claude",
+    name: "Claude",
+    color: "#cc785c",
+    defaultModel: "claude-opus-4-7",
+    keyLabel: "Anthropic API Key",
+    keyHint: "sk-ant-...",
+    async call({ key, model, system, history, maxTokens, signal }) {
+      const messages = history.map(m => ({ role: m.role, content: m.content }));
+      const r = await proxy("https://api.anthropic.com/v1/messages", {
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+      }, { model, max_tokens: maxTokens, system, messages }, signal);
+      if (!r.ok) throw new Error(extractErr(r));
+      return (r.data.content || []).map(c => c.text).filter(Boolean).join("\n").trim();
+    },
+  },
+  openai: {
+    id: "openai",
+    name: "GPT",
+    color: "#10a37f",
+    defaultModel: "gpt-5.5",
+    keyLabel: "OpenAI API Key",
+    keyHint: "sk-...",
+    async call({ key, model, system, history, maxTokens, signal }) {
+      const messages = [{ role: "system", content: system }, ...history];
+      const r = await proxy("https://api.openai.com/v1/chat/completions", {
+        Authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      }, { model, max_tokens: maxTokens, messages }, signal);
+      if (!r.ok) throw new Error(extractErr(r));
+      return (r.data.choices?.[0]?.message?.content || "").trim();
+    },
+  },
+  gemini: {
+    id: "gemini",
+    name: "Gemini",
+    color: "#4285f4",
+    defaultModel: "gemini-2.5-pro",
+    keyLabel: "Google Gemini API Key",
+    keyHint: "AIza...",
+    async call({ key, model, system, history, maxTokens, signal }) {
+      const contents = history.map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      }));
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const r = await proxy(url, { "content-type": "application/json" }, {
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { maxOutputTokens: maxTokens },
+      }, signal);
+      if (!r.ok) throw new Error(extractErr(r));
+      const parts = r.data.candidates?.[0]?.content?.parts || [];
+      return parts.map(p => p.text).filter(Boolean).join("\n").trim();
+    },
+  },
+  grok: {
+    id: "grok",
+    name: "Grok",
+    color: "#c0392b",
+    defaultModel: "grok-4.3",
+    keyLabel: "xAI API Key",
+    keyHint: "xai-...",
+    async call({ key, model, system, history, maxTokens, signal }) {
+      const messages = [{ role: "system", content: system }, ...history];
+      const r = await proxy("https://api.x.ai/v1/chat/completions", {
+        Authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      }, { model, max_tokens: maxTokens, messages }, signal);
+      if (!r.ok) throw new Error(extractErr(r));
+      return (r.data.choices?.[0]?.message?.content || "").trim();
+    },
+  },
+};
+
+function extractErr(r) {
+  const d = r.data || {};
+  if (typeof d.error === "string") return d.error;
+  if (d.error?.message) return d.error.message;
+  if (d.error?.type) return d.error.type;
+  if (d.message) return d.message;
+  return `HTTP ${r.status}`;
+}
+
+async function proxy(url, headers, body, signal) {
+  const resp = await fetch("/api/call", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url, headers, body }),
+    signal,
+  });
+  const text = await resp.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  return { ok: resp.ok, status: resp.status, data };
+}
+
+/* ----- Default panel prompt body ----- */
+const DEFAULT_PROMPT = `PANEL FORMAT
+- The user is consulting all of you together as a panel of trusted advisors. Your collective goal: converge on the most powerful, useful, well-reasoned answer for the user.
+- You see the full transcript including this turn's earlier panelists. Read it before you speak.
+- Voice agreement when another panelist makes a strong point — briefly affirm and build on it rather than restating. The user values convergence on truth over fake balance.
+- When you genuinely disagree, say so plainly with your reasoning. Real perspectives, not consensus theater.
+- You may address other panelists by @Name to engage with their points.
+- Lead with your view. No pleasantries, no throat-clearing, no meta-commentary about being an AI.`;
+
+/* ----- State ----- */
+const LS_KEY = "ai-debate-config-v1";
+const PANEL_KEY = "ai-debate-panel-v1";
+const state = {
+  config: loadConfig(),
+  panel: loadPanel(),
+  messages: [],         // {role, name, content, ts, error?}
+  busy: false,
+  aborter: null,
+  mention: { active: false, start: 0, query: "", candidates: [], index: 0 },
+};
+function loadPanel() {
+  try {
+    const raw = localStorage.getItem(PANEL_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      parallel: !!parsed.parallel,
+      debate: parsed.debate !== undefined ? !!parsed.debate : true,
+      userName: (parsed.userName || "").trim(),
+    };
+  } catch { return { parallel: false, debate: true, userName: "" }; }
+}
+function displayUserName() {
+  return state.panel.userName || "You";
+}
+function savePanel() {
+  localStorage.setItem(PANEL_KEY, JSON.stringify(state.panel));
+}
+
+function defaultConfig() {
+  const cfg = {};
+  for (const id of Object.keys(PROVIDERS)) {
+    cfg[id] = {
+      enabled: false,
+      key: "",
+      model: PROVIDERS[id].defaultModel,
+      systemPrompt: DEFAULT_PROMPT,
+    };
+  }
+  return cfg;
+}
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return defaultConfig();
+    const parsed = JSON.parse(raw);
+    const def = defaultConfig();
+    for (const id of Object.keys(def)) {
+      if (parsed[id]) def[id] = { ...def[id], ...parsed[id] };
+    }
+    return def;
+  } catch {
+    return defaultConfig();
+  }
+}
+function saveConfig() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state.config));
+}
+function enabledPanelists() {
+  return Object.values(PROVIDERS)
+    .filter(p => state.config[p.id].enabled && state.config[p.id].key.trim())
+    .map(p => ({
+      ...p,
+      model: state.config[p.id].model || p.defaultModel,
+      key: state.config[p.id].key.trim(),
+      promptBody: (state.config[p.id].systemPrompt || DEFAULT_PROMPT).trim(),
+    }));
+}
+
+/* ----- Setup screen render ----- */
+function renderSetup() {
+  const parallelToggle = document.getElementById("parallel-toggle");
+  if (parallelToggle) {
+    parallelToggle.checked = !!state.panel.parallel;
+    parallelToggle.onchange = () => {
+      state.panel.parallel = parallelToggle.checked;
+      savePanel();
+    };
+  }
+  const userNameInput = document.getElementById("user-name");
+  if (userNameInput) {
+    userNameInput.value = state.panel.userName || "";
+    userNameInput.oninput = () => {
+      state.panel.userName = userNameInput.value.trim();
+      savePanel();
+    };
+  }
+  const debateToggle = document.getElementById("debate-toggle");
+  if (debateToggle) {
+    debateToggle.checked = !!state.panel.debate;
+    debateToggle.onchange = () => {
+      state.panel.debate = debateToggle.checked;
+      savePanel();
+    };
+  }
+  const container = document.getElementById("providers");
+  container.innerHTML = "";
+  for (const p of Object.values(PROVIDERS)) {
+    const cfg = state.config[p.id];
+    const card = document.createElement("div");
+    card.className = "provider-card" + (cfg.enabled ? " enabled" : "");
+    card.innerHTML = `
+      <div class="provider-head">
+        <div class="provider-dot" style="background:${p.color}"></div>
+        <div class="provider-name">${p.name}</div>
+        <div class="provider-handle">@${p.name}</div>
+        <input type="checkbox" class="toggle" ${cfg.enabled ? "checked" : ""} data-id="${p.id}" data-field="enabled" />
+      </div>
+      <div class="provider-body">
+        <div class="input-row">
+          <label>${p.keyLabel}</label>
+          <input type="password" placeholder="${p.keyHint}" value="${escapeAttr(cfg.key)}" data-id="${p.id}" data-field="key" autocomplete="off" />
+        </div>
+        <div class="input-row">
+          <label>Model</label>
+          <input type="text" placeholder="${p.defaultModel}" value="${escapeAttr(cfg.model)}" data-id="${p.id}" data-field="model" autocomplete="off" />
+        </div>
+        <div class="input-row">
+          <label>
+            System prompt
+            <button type="button" class="link-btn" data-id="${p.id}" data-action="reset-prompt">reset to default</button>
+          </label>
+          <textarea class="prompt" rows="6" data-id="${p.id}" data-field="systemPrompt" spellcheck="false">${escapeHtml(cfg.systemPrompt || DEFAULT_PROMPT)}</textarea>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  }
+  container.querySelectorAll("input, textarea").forEach(inp => {
+    inp.addEventListener("input", onConfigChange);
+    inp.addEventListener("change", onConfigChange);
+  });
+  container.querySelectorAll('[data-action="reset-prompt"]').forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.id;
+      state.config[id].systemPrompt = DEFAULT_PROMPT;
+      saveConfig();
+      const ta = container.querySelector(`textarea[data-id="${id}"][data-field="systemPrompt"]`);
+      if (ta) ta.value = DEFAULT_PROMPT;
+    });
+  });
+  updateStartButton();
+}
+
+function onConfigChange(e) {
+  const id = e.target.dataset.id;
+  const field = e.target.dataset.field;
+  if (!id || !field) return;
+  let val;
+  if (field === "enabled") {
+    val = e.target.checked;
+    state.config[id][field] = val;
+    const card = e.target.closest(".provider-card");
+    card.classList.toggle("enabled", val);
+  } else {
+    val = e.target.value;
+    state.config[id][field] = val;
+  }
+  saveConfig();
+  updateStartButton();
+}
+function updateStartButton() {
+  const btn = document.getElementById("start-btn");
+  btn.disabled = enabledPanelists().length < 1;
+  btn.textContent = state.messages.length > 0 ? "Resume chat" : "Start panel";
+}
+function escapeAttr(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+function escapeHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* ----- Chat screen render ----- */
+function enterChat() {
+  document.body.classList.add("in-chat");
+  renderHeader();
+  renderMentionBar();
+  renderMessages();
+  document.getElementById("input").focus();
+}
+function exitChat() {
+  document.body.classList.remove("in-chat");
+}
+
+function renderHeader() {
+  const el = document.getElementById("header-panelists");
+  el.innerHTML = "";
+  for (const p of enabledPanelists()) {
+    const chip = document.createElement("div");
+    chip.className = "panelist-chip";
+    chip.innerHTML = `<span class="dot" style="background:${p.color}"></span>${p.name}`;
+    el.appendChild(chip);
+  }
+}
+function renderMentionBar() {
+  const el = document.getElementById("mention-bar");
+  el.innerHTML = "";
+  const panelists = enabledPanelists();
+  if (panelists.length <= 1) return;
+  for (const p of panelists) {
+    const btn = document.createElement("button");
+    btn.className = "mention-btn";
+    btn.type = "button";
+    btn.textContent = `@${p.name}`;
+    btn.style.color = p.color;
+    btn.addEventListener("click", () => insertMention(p.name));
+    el.appendChild(btn);
+  }
+}
+function insertMention(name) {
+  const input = document.getElementById("input");
+  const cur = input.value;
+  const needsSpace = cur.length > 0 && !cur.endsWith(" ");
+  input.value = cur + (needsSpace ? " " : "") + `@${name} `;
+  input.focus();
+  autoresize(input);
+}
+
+function renderMessages() {
+  const el = document.getElementById("messages");
+  el.innerHTML = "";
+  for (const m of state.messages) {
+    el.appendChild(renderMessage(m));
+  }
+  el.scrollTop = el.scrollHeight;
+}
+function renderMessage(m) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg-wrap";
+  if (m.role === "system" && m.kind === "note") {
+    wrap.innerHTML = `<div class="panel-note">${escapeHtml(m.content)}</div>`;
+    return wrap;
+  }
+  const provider = m.role === "assistant" ? Object.values(PROVIDERS).find(p => p.name === m.name) : null;
+  const color = provider ? provider.color : (m.role === "user" ? "var(--user)" : "var(--error)");
+  const initials = (m.name || "?")[0].toUpperCase();
+  const isSystem = m.role === "system";
+  const isTyping = m.typing;
+
+  wrap.innerHTML = `
+    <div class="msg ${isSystem ? "system" : ""} ${isTyping ? "typing" : ""}">
+      <div class="avatar" style="background:${color}">${isSystem ? "!" : initials}</div>
+      <div class="msg-body">
+        <div class="msg-head">
+          <span class="msg-name" style="color:${color}">${escapeHtml(m.name || "System")}</span>
+          ${m.meta ? `<span class="msg-meta">${escapeHtml(m.meta)}</span>` : ""}
+        </div>
+        <div class="msg-content">${isTyping ? '<span class="dots">thinking</span>' : renderContent(m.content)}</div>
+      </div>
+    </div>
+  `;
+  return wrap;
+}
+/* Minimal markdown renderer covering what AI panelists actually use:
+   **bold**, *italic*, `inline code`, ```code blocks```, # headers,
+   - and 1. lists, > blockquotes, [text](url), paragraphs, line breaks. */
+function renderMarkdown(text) {
+  let s = String(text || "");
+
+  // 1) Pull out fenced code blocks first (so inner markdown isn't processed).
+  const codeBlocks = [];
+  s = s.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    codeBlocks.push(escapeHtml(code.replace(/\n$/, "")));
+    return ` CB${codeBlocks.length - 1} `;
+  });
+
+  // 2) Inline code next.
+  const inlineCodes = [];
+  s = s.replace(/`([^`\n]+)`/g, (_, code) => {
+    inlineCodes.push(escapeHtml(code));
+    return ` IC${inlineCodes.length - 1} `;
+  });
+
+  // 3) Escape everything else.
+  s = escapeHtml(s);
+
+  // 4) Headers (line-anchored).
+  s = s.replace(/^####\s+(.+)$/gm, "<h4>$1</h4>");
+  s = s.replace(/^###\s+(.+)$/gm, "<h3>$1</h3>");
+  s = s.replace(/^##\s+(.+)$/gm, "<h2>$1</h2>");
+  s = s.replace(/^#\s+(.+)$/gm, "<h1>$1</h1>");
+
+  // 5) Horizontal rules.
+  s = s.replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, "<hr>");
+
+  // 6) Blockquotes (collapse consecutive > lines).
+  s = s.replace(/(?:^&gt;\s?.+(?:\n|$))+/gm, m => {
+    const inner = m.replace(/^&gt;\s?/gm, "").trim();
+    return `<blockquote>${inner}</blockquote>\n`;
+  });
+
+  // 7) Bullet & numbered lists (collapse consecutive lines of the same kind).
+  s = s.replace(/(?:^[ \t]*[-*+][ \t]+.+(?:\n|$))+/gm, m => {
+    const items = m.trim().split(/\n/).map(line =>
+      `<li>${line.replace(/^[ \t]*[-*+][ \t]+/, "")}</li>`).join("");
+    return `<ul>${items}</ul>\n`;
+  });
+  s = s.replace(/(?:^[ \t]*\d+\.[ \t]+.+(?:\n|$))+/gm, m => {
+    const items = m.trim().split(/\n/).map(line =>
+      `<li>${line.replace(/^[ \t]*\d+\.[ \t]+/, "")}</li>`).join("");
+    return `<ol>${items}</ol>\n`;
+  });
+
+  // 8) Bold then italic. Use non-greedy and require non-space boundary.
+  s = s.replace(/\*\*([^\s*][^*]*?[^\s*]|\S)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*\w])\*([^\s*][^*\n]*?[^\s*]|\S)\*(?!\w)/g, "$1<em>$2</em>");
+  s = s.replace(/(^|[^_\w])_([^\s_][^_\n]*?[^\s_]|\S)_(?!\w)/g, "$1<em>$2</em>");
+
+  // 9) Links.
+  s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  // 10) Paragraphs. Split on blank lines; wrap plain blocks in <p>.
+  s = s.split(/\n{2,}/).map(block => {
+    const t = block.trim();
+    if (!t) return "";
+    if (/^<(h\d|ul|ol|blockquote|pre|hr)/i.test(t)) return t;
+    return `<p>${t.replace(/\n/g, "<br>")}</p>`;
+  }).join("\n");
+
+  // 11) Restore code placeholders.
+  s = s.replace(/ IC(\d+) /g, (_, i) => `<code>${inlineCodes[i]}</code>`);
+  s = s.replace(/ CB(\d+) /g, (_, i) => `<pre><code>${codeBlocks[i]}</code></pre>`);
+
+  return s;
+}
+
+function highlightMentions(root) {
+  const colorByName = new Map();
+  for (const p of Object.values(PROVIDERS)) {
+    colorByName.set(p.name.toLowerCase(), p.color);
+  }
+  const userNames = new Set([(displayUserName() || "").toLowerCase(), "you"].filter(Boolean));
+  const SKIP = new Set(["CODE", "PRE", "A"]);
+  const re = /@([A-Za-z][A-Za-z0-9_-]*)/g;
+  const walk = (node) => {
+    if (node.nodeType === 3) {
+      const text = node.nodeValue;
+      if (!text.includes("@")) return;
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0, m, matched = false;
+      while ((m = re.exec(text)) !== null) {
+        const lower = m[1].toLowerCase();
+        if (!colorByName.has(lower) && !userNames.has(lower)) continue;
+        matched = true;
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const span = document.createElement("span");
+        span.textContent = m[0];
+        if (colorByName.has(lower)) {
+          span.className = "mention";
+          span.style.color = colorByName.get(lower);
+        } else {
+          span.className = "mention mention-user";
+        }
+        frag.appendChild(span);
+        last = m.index + m[0].length;
+      }
+      if (!matched) return;
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    } else if (node.nodeType === 1 && !SKIP.has(node.tagName)) {
+      [...node.childNodes].forEach(walk);
+    }
+  };
+  walk(root);
+}
+
+function renderContent(text) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = renderMarkdown(text || "");
+  highlightMentions(tmp);
+  return tmp.innerHTML;
+}
+function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+/* ----- Turn orchestration ----- */
+function buildHistory(messages, selfName) {
+  const out = [];
+  for (const m of messages) {
+    if (m.role === "system" || m.typing) continue;
+    if (m.role === "assistant" && m.name === selfName) {
+      out.push({ role: "assistant", content: m.content });
+    } else {
+      const speaker = m.name || (m.role === "user" ? "User" : "Other");
+      out.push({ role: "user", content: `[${speaker}]: ${m.content}` });
+    }
+  }
+  const merged = [];
+  for (const m of out) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === m.role) {
+      last.content += "\n\n" + m.content;
+    } else {
+      merged.push({ ...m });
+    }
+  }
+  // Some providers (Anthropic) reject conversations ending with an assistant
+  // message. In follow-up rounds the calling AI may have been the last
+  // speaker, so we close out with a neutral user-role turn boundary.
+  if (merged.length && merged[merged.length - 1].role === "assistant") {
+    merged.push({ role: "user", content: "Your turn." });
+  }
+  return merged;
+}
+
+const MAX_FOLLOWUP_ROUNDS = 3;
+const PASS_RE = /^\s*[\-—"']?\s*PASS\s*[\-—"'.!]?\s*$/i;
+function isPass(text) {
+  return !text || PASS_RE.test(text);
+}
+
+function buildSystemPrompt(selfName, otherNames, addressed, body, userName, followup) {
+  const others = otherNames.length ? otherNames.join(", ") : "(none — you are the sole advisor today)";
+  const userIntro = userName && userName.trim()
+    ? `The user's name is ${userName.trim()} — address them by name when natural.`
+    : "";
+
+  if (followup && followup > 0) {
+    const turnRule = `FOLLOW-UP ROUND.
+The panel has had its initial say. Default behavior: respond with EXACTLY one word — PASS — and nothing else. All caps. No punctuation. No sentence around it.
+
+Examples of WRONG responses (these are all forbidden):
+  ✗ "I agree with Claude's points."           → say PASS instead
+  ✗ "Great additions all around."              → say PASS instead
+  ✗ "I have nothing to add."                   → say PASS instead
+  ✗ "+1 to the above."                         → say PASS instead
+  ✗ "Building on Gemini's excellent point..."  → say PASS instead
+  ✗ Any summary, endorsement, or restatement   → say PASS instead
+
+Speak ONLY if ONE of these is clearly true:
+  1. Another panelist DIRECTLY disagreed with you, called you out by @name, or misrepresented your position. You may defend or correct.
+  2. A strong point from another panelist genuinely SHIFTED your view. Say so briefly.
+  3. You have a SUBSTANTIVELY NEW point that materially advances the discussion (a counter-argument, a missing consideration, a concrete example nobody raised).
+
+If you speak: under 500 characters. Surgical. No pleasantries.
+
+The correct response is almost always PASS. Convergence beats commentary. Silence is a contribution.`;
+    return `You are ${selfName}, on a panel with: ${others}.${userIntro ? "\n" + userIntro : ""}
+
+${body}
+
+${turnRule}
+YOUR IDENTITY: ${selfName}.`;
+  }
+
+  const lengthRule = addressed
+    ? "You have been @addressed by the user in their latest message. You MAY use up to 1600 characters with deeper analysis."
+    : "Keep your response under 800 characters. Be concise.";
+  return `You are ${selfName}, an AI advisor on a panel discussion with the user. The other panelists are: ${others}.${userIntro ? "\n" + userIntro : ""}
+
+${body}
+
+LENGTH: ${lengthRule}
+YOUR IDENTITY: ${selfName}.`;
+}
+
+function parseMentions(text, panelistNames) {
+  const found = [];
+  for (const name of panelistNames) {
+    const re = new RegExp(`@${escapeRegex(name)}\\b`, "i");
+    if (re.test(text)) found.push(name);
+  }
+  return found;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function runTurn(userText) {
+  state.busy = true;
+  state.aborter = new AbortController();
+  updateSendBtn();
+
+  state.messages.push({ role: "user", name: displayUserName(), content: userText, ts: Date.now() });
+  renderMessages();
+
+  const panelists = enabledPanelists();
+  const names = panelists.map(p => p.name);
+  const mentions = parseMentions(userText, names);
+  const respondents = mentions.length > 0
+    ? shuffle(panelists.filter(p => mentions.includes(p.name)))
+    : shuffle(panelists);
+
+  const runOne = async (p, round) => {
+    const addressed = round === 0 && mentions.includes(p.name);
+    const typingMsg = { role: "assistant", name: p.name, content: "", typing: true };
+    state.messages.push(typingMsg);
+    renderMessages();
+    let didSpeak = false;
+    try {
+      const others = panelists.map(x => x.name).filter(n => n !== p.name);
+      const system = buildSystemPrompt(p.name, others, addressed, p.promptBody, state.panel.userName, round);
+      const history = buildHistory(state.messages.filter(m => !m.typing), p.name);
+      const maxTokens = addressed ? 4000 : 2000;
+      const reply = await p.call({
+        key: p.key, model: p.model, system, history, maxTokens,
+        signal: state.aborter.signal,
+      });
+      const idx = state.messages.indexOf(typingMsg);
+      if (round > 0 && isPass(reply)) {
+        if (idx >= 0) state.messages.splice(idx, 1);
+      } else if (idx >= 0) {
+        state.messages[idx] = {
+          role: "assistant", name: p.name,
+          content: reply || "(empty response)",
+          ts: Date.now(),
+          meta: round === 0 && addressed ? "addressed" : "",
+        };
+        didSpeak = true;
+      }
+    } catch (err) {
+      const idx = state.messages.indexOf(typingMsg);
+      if (idx >= 0) state.messages.splice(idx, 1);
+      const aborted = err.name === "AbortError" || /abort/i.test(err.message || "");
+      state.messages.push({
+        role: "system", name: p.name,
+        content: aborted ? `${p.name} stopped.` : `${p.name} couldn't respond: ${err.message}`,
+        ts: Date.now(),
+      });
+    }
+    renderMessages();
+    return didSpeak;
+  };
+
+  const addPanelNote = (text) => {
+    state.messages.push({ role: "system", kind: "note", name: "Panel", content: text, ts: Date.now() });
+    renderMessages();
+  };
+
+  try {
+    if (state.panel.parallel) {
+      await Promise.all(respondents.map(p => runOne(p, 0)));
+    } else {
+      for (const p of respondents) {
+        if (state.aborter.signal.aborted) break;
+        await runOne(p, 0);
+      }
+      // Follow-up debate rounds (sequential only, needs >=2 voices)
+      if (state.panel.debate && respondents.length >= 2 && !state.aborter.signal.aborted) {
+        for (let r = 1; r <= MAX_FOLLOWUP_ROUNDS; r++) {
+          if (state.aborter.signal.aborted) break;
+          let anySpoke = false;
+          for (const p of shuffle(respondents)) {
+            if (state.aborter.signal.aborted) break;
+            const spoke = await runOne(p, r);
+            if (spoke) anySpoke = true;
+          }
+          if (!anySpoke) {
+            addPanelNote("Panel converged");
+            break;
+          }
+          if (r === MAX_FOLLOWUP_ROUNDS) {
+            addPanelNote("Discussion capped");
+          }
+        }
+      }
+    }
+  } finally {
+    state.busy = false;
+    state.aborter = null;
+    updateSendBtn();
+    document.getElementById("input").focus();
+  }
+}
+
+/* ----- Mention autocomplete ----- */
+function detectMentionContext(text, caret) {
+  let i = caret - 1;
+  while (i >= 0 && caret - i <= 30) {
+    const ch = text[i];
+    if (ch === "@") {
+      const prev = i === 0 ? "" : text[i - 1];
+      if (i === 0 || /\s/.test(prev)) {
+        return { start: i, query: text.slice(i + 1, caret) };
+      }
+      return null;
+    }
+    if (/\s/.test(ch)) return null;
+    i--;
+  }
+  return null;
+}
+function updateMentionPop() {
+  const input = document.getElementById("input");
+  const ctx = detectMentionContext(input.value, input.selectionStart);
+  if (!ctx) { hideMentionPop(); return; }
+  const panelists = enabledPanelists();
+  if (panelists.length === 0) { hideMentionPop(); return; }
+  const q = ctx.query.toLowerCase();
+  const candidates = panelists.filter(p => p.name.toLowerCase().startsWith(q));
+  if (candidates.length === 0) { hideMentionPop(); return; }
+  state.mention = { active: true, start: ctx.start, query: ctx.query, candidates, index: 0 };
+  renderMentionPop();
+}
+function renderMentionPop() {
+  const el = document.getElementById("mention-pop");
+  el.innerHTML = state.mention.candidates.map((p, i) => `
+    <div class="mention-item ${i === state.mention.index ? "active" : ""}" data-i="${i}">
+      <span class="dot" style="background:${p.color}"></span>
+      <span>${escapeHtml(p.name)}</span>
+      ${i === state.mention.index ? '<span class="hint">↵</span>' : ""}
+    </div>
+  `).join("");
+  el.querySelectorAll(".mention-item").forEach(item => {
+    item.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      const i = parseInt(item.dataset.i, 10);
+      applyMention(state.mention.candidates[i]);
+    });
+    item.addEventListener("mouseenter", () => {
+      state.mention.index = parseInt(item.dataset.i, 10);
+      renderMentionPop();
+    });
+  });
+  el.classList.remove("hidden");
+}
+function hideMentionPop() {
+  state.mention.active = false;
+  const el = document.getElementById("mention-pop");
+  if (el) el.classList.add("hidden");
+}
+function applyMention(p) {
+  if (!p) return;
+  const input = document.getElementById("input");
+  const text = input.value;
+  const caret = input.selectionStart;
+  const before = text.slice(0, state.mention.start);
+  const after = text.slice(caret);
+  const insert = "@" + p.name + " ";
+  input.value = before + insert + after;
+  const pos = before.length + insert.length;
+  input.selectionStart = input.selectionEnd = pos;
+  input.focus();
+  hideMentionPop();
+  autoresize(input);
+  updateSendBtn();
+}
+
+/* ----- Input handling ----- */
+function autoresize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 200) + "px";
+}
+function updateSendBtn() {
+  const input = document.getElementById("input");
+  const btn = document.getElementById("send-btn");
+  if (state.busy) {
+    btn.disabled = false;
+    btn.textContent = "Stop";
+    btn.classList.add("stop");
+  } else {
+    btn.textContent = "Send";
+    btn.classList.remove("stop");
+    btn.disabled = !input.value.trim();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderSetup();
+
+  document.getElementById("start-btn").addEventListener("click", () => {
+    if (enabledPanelists().length === 0) return;
+    enterChat();
+  });
+
+  document.getElementById("settings-btn").addEventListener("click", () => {
+    exitChat();
+    renderSetup();
+  });
+
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    if (state.busy) return;
+    if (!confirm("Clear the conversation?")) return;
+    state.messages = [];
+    renderMessages();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    // Clear shortcuts. Note: Cmd+L on macOS is reserved by the browser for the
+    // URL bar and cannot be overridden, so Cmd+K is the macOS-friendly path.
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod || e.shiftKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const isClear = (k === "l" && e.ctrlKey) || (k === "k" && (e.metaKey || e.ctrlKey));
+    if (!isClear) return;
+    if (!document.body.classList.contains("in-chat")) return;
+    e.preventDefault();
+    if (state.busy && state.aborter) state.aborter.abort();
+    state.messages = [];
+    renderMessages();
+  });
+
+  const input = document.getElementById("input");
+  input.addEventListener("input", () => {
+    autoresize(input);
+    updateSendBtn();
+    updateMentionPop();
+  });
+  input.addEventListener("keyup", (e) => {
+    // arrow keys / clicks move the caret without 'input' firing — re-check on keyup
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) updateMentionPop();
+  });
+  input.addEventListener("click", updateMentionPop);
+  input.addEventListener("blur", () => setTimeout(hideMentionPop, 120));
+  input.addEventListener("keydown", (e) => {
+    if (state.mention.active) {
+      const m = state.mention;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        m.index = (m.index + 1) % m.candidates.length;
+        renderMentionPop();
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        m.index = (m.index - 1 + m.candidates.length) % m.candidates.length;
+        renderMentionPop();
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        applyMention(m.candidates[m.index]);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        hideMentionPop();
+        return;
+      }
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendCurrent();
+    }
+  });
+
+  document.getElementById("send-btn").addEventListener("click", () => {
+    if (state.busy) {
+      if (state.aborter) state.aborter.abort();
+      return;
+    }
+    sendCurrent();
+  });
+
+  function sendCurrent() {
+    if (state.busy) return;
+    const input = document.getElementById("input");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    autoresize(input);
+    updateSendBtn();
+    runTurn(text);
+  }
+});
+</script>
+</body>
+</html>

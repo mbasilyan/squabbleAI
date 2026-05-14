@@ -1,0 +1,23 @@
+# Claude Code session data
+.claude/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local secrets (just in case)
+.env
+.env.*
+*.key
+*.pem
+keys.json
+secrets.json
